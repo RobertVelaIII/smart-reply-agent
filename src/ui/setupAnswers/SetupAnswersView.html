@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set up answers - Pickle Glass</title>
+    <style>
+        * {
+            font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            cursor: default;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: transparent;
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        .setup-answers-container {
+            -webkit-app-region: drag;
+            width: 100%;
+            height: 100vh;
+            padding: 18px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .setup-answers-container::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 16px;
+            padding: 1px;
+            background: linear-gradient(169deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.5) 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: destination-out;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .header {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .title {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+            text-align: center;
+            flex: 1;
+        }
+
+        .close-button {
+            -webkit-app-region: no-drag;
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 14px;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 3px;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            z-index: 10;
+            font-size: 14px;
+            line-height: 1;
+            padding: 0;
+        }
+
+        .close-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .close-button:active {
+            transform: scale(0.95);
+        }
+
+        .content {
+            flex: 1;
+            width: 100%;
+            overflow-y: auto;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .content::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 16px;
+            gap: 8px;
+        }
+
+        .step-dot {
+            margin-top: 2px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .step-dot.active {
+            background: rgba(34, 197, 94, 0.9);
+            transform: scale(1.2);
+        }
+
+        .step-dot.completed {
+            background: rgba(34, 197, 94, 0.9);
+        }
+
+        .step-content {
+            display: none;
+            width: 100%;
+        }
+
+        .step-content.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .step-title {
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 8px 0;
+            text-align: center;
+        }
+
+        .step-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 13px;
+            font-weight: 400;
+            text-align: center;
+            margin-bottom: 16px;
+            line-height: 1.3;
+        }
+
+        .question-group {
+            margin-bottom: 12px;
+            width: 100%;
+        }
+
+        .question-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 8px;
+            text-align: left;
+            line-height: 1.4;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            border-left: 3px solid rgba(34, 197, 94, 0.6);
+        }
+
+        .question-textarea {
+            -webkit-app-region: no-drag;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            padding: 12px 14px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+            box-sizing: border-box;
+            transition: border-color 0.15s ease;
+        }
+
+        .question-textarea:focus {
+            outline: none;
+            border-color: rgba(34, 197, 94, 0.6);
+        }
+
+        .question-textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .footer {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+            margin-top: auto;
+            gap: 8px;
+        }
+
+        .button {
+            -webkit-app-region: no-drag;
+            flex: 1;
+            height: 34px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .button::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 10px;
+            padding: 1px;
+            background: linear-gradient(169deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.5) 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: destination-out;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .button:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .button.primary {
+            background: rgba(34, 197, 94, 0.8);
+        }
+
+        .button.primary::after {
+            background: linear-gradient(169deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.5) 100%);
+        }
+
+        .button.primary:hover:not(:disabled) {
+            background: rgba(34, 197, 94, 0.9);
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+        }
+
+        .loading-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-top: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="setup-answers-container">
+        <div class="header">
+            <h1 class="title">Set up answers</h1>
+            <button class="close-button" id="closeButton">
+                <svg width="8" height="8" viewBox="0 0 10 10" fill="currentColor">
+                    <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1.2" />
+                </svg>
+            </button>
+        </div>
+        
+        <div class="content" id="content">
+            <div class="loading">
+                <div class="loading-spinner"></div>
+                <span>Loading...</span>
+            </div>
+        </div>
+        
+        <div class="footer" id="footer" style="display: none;">
+            <button class="button" id="previousButton" disabled>Previous</button>
+            <button class="button primary" id="nextButton">Next</button>
+        </div>
+    </div>
+
+    <script>
+        class SetupAnswersView {
+            constructor() {
+                this.currentStep = 1;
+                this.isLoading = true;
+                this.setupAnswersData = {
+                    gmail: [
+                        { question: "Hi [Name], I wanted to check if it would be possible to move our meeting from this Thursday to sometime next week instead. I'm happy to adjust to your availability — would you be free on Tuesday or Wednesday afternoon?", reply: "" },
+                        { question: "Dear [Name], I sent over the draft contract yesterday afternoon and just wanted to follow up to confirm that you received it. Please let me know if everything came through correctly, and if you have any initial feedback or questions.", reply: "" }
+                    ],
+                    discord: [
+                        { question: "Are you hopping on later tonight?", reply: "" },
+                        { question: "Do you want me to send you the file now or wait until tomorrow?", reply: "" }
+                    ],
+                    wechat: [
+                        { question: "你晚上有空一起吃饭吗？ (Do you have time for dinner tonight?)", reply: "" },
+                        { question: "周末要不要打球？ (Want to play basketball this weekend?)", reply: "" }
+                    ],
+                    imessage: [
+                        { question: "Did you land safely?", reply: "" },
+                        { question: "What do you want to eat for dinner tonight?", reply: "" }
+                    ]
+                };
+            }
+
+            async init() {
+                await this.loadSetupAnswers();
+                this.setupEventListeners();
+                this.isLoading = false;
+                this.updateUI();
+            }
+
+            setupEventListeners() {
+                const closeButton = document.getElementById('closeButton');
+                const previousButton = document.getElementById('previousButton');
+                const nextButton = document.getElementById('nextButton');
+
+                closeButton.addEventListener('click', () => this.closeWindow());
+                previousButton.addEventListener('click', () => this.previousStep());
+                nextButton.addEventListener('click', () => this.nextStep());
+            }
+
+            async loadSetupAnswers() {
+                try {
+                    if (window.api && window.api.setupAnswersView) {
+                        const result = await window.api.setupAnswersView.loadSetupAnswers();
+                        if (result && result.success && result.data) {
+                            this.setupAnswersData = result.data;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading setup answers:', error);
+                }
+            }
+
+            async saveSetupAnswers() {
+                try {
+                    if (window.api && window.api.setupAnswersView) {
+                        const result = await window.api.setupAnswersView.saveSetupAnswers(this.setupAnswersData);
+                        if (result && result.success) {
+                            console.log('Setup answers saved successfully');
+                        } else {
+                            console.error('Failed to save setup answers:', result?.error);
+                            alert('Failed to save setup answers. Please try again.');
+                            return false;
+                        }
+                    }
+                    return true;
+                } catch (error) {
+                    console.error('Error saving setup answers:', error);
+                    alert('Error saving setup answers. Please try again.');
+                    return false;
+                }
+            }
+
+            nextStep() {
+                if (this.currentStep < 4) {
+                    this.currentStep++;
+                    this.updateUI();
+                } else {
+                    // Save and close on last step
+                    this.saveAndClose();
+                }
+            }
+
+            previousStep() {
+                if (this.currentStep > 1) {
+                    this.currentStep--;
+                    this.updateUI();
+                }
+            }
+
+            updateSetupAnswer(platform, questionIndex, value) {
+                this.setupAnswersData[platform][questionIndex].reply = value;
+            }
+
+            getStepData() {
+                const steps = [
+                    {
+                        platform: 'gmail',
+                        title: 'Gmail',
+                        subtitle: 'Professional / Formal'
+                    },
+                    {
+                        platform: 'discord',
+                        title: 'Discord',
+                        subtitle: 'Casual / Online Community'
+                    },
+                    {
+                        platform: 'wechat',
+                        title: 'WeChat',
+                        subtitle: 'Semi-Formal with Flexibility'
+                    },
+                    {
+                        platform: 'imessage',
+                        title: 'iMessage',
+                        subtitle: 'Personal, conversational, often with family/friends'
+                    }
+                ];
+                return steps[this.currentStep - 1];
+            }
+
+            async saveAndClose() {
+                const saved = await this.saveSetupAnswers();
+                if (saved) {
+                    this.closeWindow();
+                }
+            }
+
+            closeWindow() {
+                if (window.api && window.api.setupAnswersView) {
+                    window.api.setupAnswersView.closeWindow();
+                }
+            }
+
+            updateUI() {
+                const content = document.getElementById('content');
+                const footer = document.getElementById('footer');
+                const previousButton = document.getElementById('previousButton');
+                const nextButton = document.getElementById('nextButton');
+
+                if (this.isLoading) {
+                    content.innerHTML = `
+                        <div class="loading">
+                            <div class="loading-spinner"></div>
+                            <span>Loading...</span>
+                        </div>
+                    `;
+                    footer.style.display = 'none';
+                    return;
+                }
+
+                const stepData = this.getStepData();
+                const isFirstStep = this.currentStep === 1;
+                const isLastStep = this.currentStep === 4;
+
+                // Update step indicators
+                const stepIndicator = [1, 2, 3, 4].map(step => 
+                    `<div class="step-dot ${step === this.currentStep ? 'active' : ''} ${step < this.currentStep ? 'completed' : ''}"></div>`
+                ).join('');
+
+                // Update content
+                const questions = this.setupAnswersData[stepData.platform].map((qa, index) => `
+                    <div class="question-group">
+                        <label class="question-label">${qa.question}</label>
+                        <textarea 
+                            class="question-textarea"
+                            placeholder="Enter your answer here..."
+                            data-platform="${stepData.platform}"
+                            data-question-index="${index}"
+                        >${qa.reply}</textarea>
+                    </div>
+                `).join('');
+
+                content.innerHTML = `
+                    <div class="step-indicator">
+                        ${stepIndicator}
+                    </div>
+                    <div class="step-content active">
+                        <h3 class="step-title">${stepData.title}</h3>
+                        <p class="step-subtitle">${stepData.subtitle}</p>
+                        ${questions}
+                    </div>
+                `;
+
+                // Update buttons
+                previousButton.disabled = isFirstStep;
+                nextButton.textContent = isLastStep ? 'Save & Finish' : 'Next';
+
+                // Add event listeners to textareas
+                const textareas = content.querySelectorAll('.question-textarea');
+                textareas.forEach(textarea => {
+                    textarea.addEventListener('input', (e) => {
+                        const platform = e.target.dataset.platform;
+                        const questionIndex = parseInt(e.target.dataset.questionIndex);
+                        this.updateSetupAnswer(platform, questionIndex, e.target.value);
+                    });
+                });
+
+                footer.style.display = 'flex';
+            }
+        }
+
+        // Initialize the component when DOM is ready
+        document.addEventListener('DOMContentLoaded', async () => {
+            const setupAnswersView = new SetupAnswersView();
+            await setupAnswersView.init();
+        });
+    </script>
+</body>
+</html>

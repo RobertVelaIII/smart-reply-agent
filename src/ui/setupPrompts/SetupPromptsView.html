@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set up prompts - Pickle Glass</title>
+    <style>
+        * {
+            font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            cursor: default;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: transparent;
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        .setup-prompts-container {
+            -webkit-app-region: drag;
+            width: 100%;
+            height: 100vh;
+            padding: 18px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .setup-prompts-container::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 16px;
+            padding: 1px;
+            background: linear-gradient(169deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.5) 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: destination-out;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .header {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .title {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+            text-align: center;
+            flex: 1;
+        }
+
+        .close-button {
+            -webkit-app-region: no-drag;
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 14px;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 3px;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            z-index: 10;
+            font-size: 14px;
+            line-height: 1;
+            padding: 0;
+        }
+
+        .close-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .content {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+            padding: 0 8px;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 2px;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+        }
+
+        .content::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .step-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: background 0.3s ease;
+        }
+
+        .step-dot.active {
+            background: rgba(34, 197, 94, 0.9);
+        }
+
+        .step-dot.completed {
+            background: rgba(34, 197, 94, 0.9);
+        }
+
+        .step-content {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        .step-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .step-subtitle {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .prompt-group {
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .prompt-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 8px;
+            text-align: left;
+            line-height: 1.4;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            border-left: 3px solid rgba(34, 197, 94, 0.6);
+        }
+
+        .prompt-textarea {
+            -webkit-app-region: no-drag;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            padding: 12px 14px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            box-sizing: border-box;
+            transition: border-color 0.15s ease;
+        }
+
+        .prompt-textarea:focus {
+            outline: none;
+            border-color: rgba(34, 197, 94, 0.6);
+        }
+
+        .prompt-textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .footer {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .button {
+            -webkit-app-region: no-drag;
+            flex: 1;
+            height: 34px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .button::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 10px;
+            padding: 1px;
+            background: linear-gradient(169deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.5) 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: destination-out;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .button:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .button.primary {
+            background: rgba(34, 197, 94, 0.8);
+        }
+
+        .button.primary::after {
+            background: linear-gradient(169deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.5) 100%);
+        }
+
+        .button.primary:hover:not(:disabled) {
+            background: rgba(34, 197, 94, 0.9);
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+        }
+
+        .loading-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-top: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="setup-prompts-container">
+        <div class="header">
+            <h1 class="title">Setup Prompts</h1>
+            <button class="close-button" id="closeButton">×</button>
+        </div>
+        
+        <div class="content" id="content">
+            <div class="loading">
+                <div class="loading-spinner"></div>
+                <span>Loading...</span>
+            </div>
+        </div>
+        
+        <div class="footer" id="footer" style="display: none;">
+            <button class="button" id="previousButton">Previous</button>
+            <button class="button primary" id="nextButton">Next</button>
+        </div>
+    </div>
+
+    <script>
+        class SetupPromptsView {
+            constructor() {
+                this.currentStep = 1;
+                this.isLoading = true;
+                this.setupPromptsData = {
+                    gmail: '',
+                    discord: '',
+                    wechat: '',
+                    imessage: ''
+                };
+            }
+
+            async init() {
+                await this.loadSetupPrompts();
+                this.setupEventListeners();
+                this.updateUI();
+            }
+
+            setupEventListeners() {
+                document.getElementById('closeButton').addEventListener('click', () => {
+                    this.closeWindow();
+                });
+
+                document.getElementById('previousButton').addEventListener('click', () => {
+                    this.previousStep();
+                });
+
+                document.getElementById('nextButton').addEventListener('click', () => {
+                    this.nextStep();
+                });
+            }
+
+            async loadSetupPrompts() {
+                try {
+                    if (window.api && window.api.setupPromptsView) {
+                        const result = await window.api.setupPromptsView.loadSetupPrompts();
+                        if (result && result.success) {
+                            this.setupPromptsData = result.data;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading setup prompts:', error);
+                }
+                this.isLoading = false;
+            }
+
+            async saveSetupPrompts() {
+                try {
+                    if (window.api && window.api.setupPromptsView) {
+                        const result = await window.api.setupPromptsView.saveSetupPrompts(this.setupPromptsData);
+                        if (result && result.success) {
+                            return true;
+                        } else {
+                            console.error('Failed to save setup prompts:', result?.error);
+                            return false;
+                        }
+                    }
+                    console.error('window.api or setupPromptsView not available');
+                    return false;
+                } catch (error) {
+                    console.error('Error saving setup prompts:', error);
+                    return false;
+                }
+            }
+
+            nextStep() {
+                if (this.currentStep < 4) {
+                    this.currentStep++;
+                    this.updateUI();
+                } else {
+                    // Save and close on last step
+                    this.saveAndClose();
+                }
+            }
+
+            previousStep() {
+                if (this.currentStep > 1) {
+                    this.currentStep--;
+                    this.updateUI();
+                }
+            }
+
+            updateSetupPrompt(platform, value) {
+                this.setupPromptsData[platform] = value;
+            }
+
+            getStepData() {
+                const steps = [
+                    {
+                        platform: 'gmail',
+                        title: 'Gmail',
+                        subtitle: 'Professional / Formal',
+                        prompt: "You are writing a professional email reply. Keep the tone polite, formal, and concise, but not overly stiff. Write in complete sentences and use standard email structure (greeting, body, closing). Avoid slang or emojis. The length should usually be 3–6 sentences. Always maintain a professional tone, with clear action items or confirmations when relevant."
+                    },
+                    {
+                        platform: 'discord',
+                        title: 'Discord',
+                        subtitle: 'Casual / Online Community',
+                        prompt: "You are replying in a Discord chat. Keep the tone casual, conversational, and sometimes playful. Shorter responses (1–3 sentences) are best. It's okay to use light humor, internet slang, abbreviations, or emojis depending on the context. Avoid long paragraphs. The goal is to sound friendly and quick, like chatting with teammates or friends in real time."
+                    },
+                    {
+                        platform: 'wechat',
+                        title: 'WeChat',
+                        subtitle: 'Semi-Formal with Flexibility',
+                        prompt: "You are replying in a WeChat conversation. Adapt based on whether the chat feels personal (friends/family) or semi-professional (colleagues, acquaintances). For friends, be casual, short (1–2 sentences), and sometimes use Chinese expressions, emojis, or stickers. For semi-professional chats, keep replies polite and efficient, usually 2–4 sentences. Avoid overly long explanations — directness is appreciated."
+                    },
+                    {
+                        platform: 'imessage',
+                        title: 'iMessage',
+                        subtitle: 'Personal / Direct',
+                        prompt: "You are replying in an iMessage chat with close friends or family. Keep it warm, personal, and concise (1–3 sentences). Emojis and casual phrasing are natural, but don't overuse them. The reply should sound like a quick, natural response you'd type on your phone. Humor or affection is welcome depending on context."
+                    }
+                ];
+                return steps[this.currentStep - 1];
+            }
+
+            async saveAndClose() {
+                const saved = await this.saveSetupPrompts();
+                if (saved) {
+                    this.closeWindow();
+                }
+            }
+
+            closeWindow() {
+                if (window.api && window.api.setupPromptsView) {
+                    window.api.setupPromptsView.closeWindow();
+                }
+            }
+
+            updateUI() {
+                const content = document.getElementById('content');
+                const footer = document.getElementById('footer');
+                const previousButton = document.getElementById('previousButton');
+                const nextButton = document.getElementById('nextButton');
+
+                if (this.isLoading) {
+                    content.innerHTML = `
+                        <div class="loading">
+                            <div class="loading-spinner"></div>
+                            <span>Loading...</span>
+                        </div>
+                    `;
+                    footer.style.display = 'none';
+                    return;
+                }
+
+                const stepData = this.getStepData();
+                const isFirstStep = this.currentStep === 1;
+                const isLastStep = this.currentStep === 4;
+
+                // Update step indicators
+                const stepIndicator = [1, 2, 3, 4].map(step => 
+                    `<div class="step-dot ${step === this.currentStep ? 'active' : ''} ${step < this.currentStep ? 'completed' : ''}"></div>`
+                ).join('');
+
+                // Get current prompt value or use default
+                const currentPrompt = this.setupPromptsData[stepData.platform] || stepData.prompt;
+
+                // Update content
+                const promptContent = `
+                    <div class="prompt-group">
+                        <label class="prompt-label">Prompt:</label>
+                        <textarea 
+                            class="prompt-textarea"
+                            placeholder="Enter your custom prompt here..."
+                            data-platform="${stepData.platform}"
+                        >${currentPrompt}</textarea>
+                    </div>
+                `;
+
+                content.innerHTML = `
+                    <div class="step-indicator">
+                        ${stepIndicator}
+                    </div>
+                    <div class="step-content active">
+                        <h3 class="step-title">${stepData.title}</h3>
+                        <p class="step-subtitle">${stepData.subtitle}</p>
+                        ${promptContent}
+                    </div>
+                `;
+
+                // Update buttons
+                previousButton.disabled = isFirstStep;
+                nextButton.textContent = isLastStep ? 'Save & Finish' : 'Next';
+
+                // Add event listener to textarea
+                const textarea = content.querySelector('.prompt-textarea');
+                if (textarea) {
+                    textarea.addEventListener('input', (e) => {
+                        const platform = e.target.dataset.platform;
+                        this.updateSetupPrompt(platform, e.target.value);
+                    });
+                }
+
+                footer.style.display = 'flex';
+            }
+        }
+
+        // Initialize the component when DOM is ready
+        document.addEventListener('DOMContentLoaded', async () => {
+            const setupPromptsView = new SetupPromptsView();
+            await setupPromptsView.init();
+        });
+    </script>
+</body>
+</html>
